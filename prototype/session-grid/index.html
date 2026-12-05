@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session screen prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a gym log, terse and legible at arm's length between sets
+   IDEA: the paper training card Nathan logs on today, made tappable
+   PICTURE: the Session screen itself, full phone height
+   COLOUR and TYPE: chalk white / iron ink, competition-plate red for "do this", Barlow Condensed numbers
+   LAYOUT: one phone column; three structurally different variants behind a throwaway switcher */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121416);--card:light-dark(#fff,#1c1f22);--ink:light-dark(#15181b,#eef0f2);--mute:light-dark(#8a8f96,#7d848c);--line:light-dark(#dcdad3,#2c3136);--red:#d7262b;--ok:light-dark(#1f7a4a,#4fc485);--ghost:light-dark(#b3b0a7,#566069)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+.num{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header.top h1{font:700 24px/1.05 "Barlow Condensed",sans-serif;margin:0;flex:1}
+header.top small{display:block;font:500 13px Barlow;color:var(--mute)}
+.btn{padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghosty{border-color:transparent;background:none;color:var(--mute)}
+.tag{font-size:13px;color:var(--mute)}
+/* A: grid */
+.grid{overflow-x:auto;padding:8px 0}
+.grid table{border-collapse:separate;border-spacing:0;min-width:100%}
+.grid th,.grid td{border-bottom:1px solid var(--line);padding:0}
+.grid th.ex{position:sticky;left:0;background:var(--bg);text-align:left;padding:8px 10px;width:128px;min-width:128px;font-weight:600;font-size:15px;line-height:1.15;vertical-align:top;z-index:1}
+.grid th.ex .tag{display:block;font-weight:500;margin-top:2px}
+.grid thead th{font:600 13px Barlow;color:var(--mute);padding:6px 4px;text-align:center}
+.cell{width:68px;min-width:68px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid var(--line);border-radius:0}
+.cell .w{font-size:20px;line-height:1}.cell .r{font-size:14px;line-height:1.1;color:var(--mute)}
+.cell.g .w,.cell.g .r{color:var(--ghost);font-weight:600}
+.cell.done{background:light-dark(#eef7f1,#16281e)}.cell.done .r{color:var(--ok)}
+.cell.next{box-shadow:inset 0 0 0 2px var(--red)}
+.addc{width:52px;min-width:52px;height:58px;color:var(--mute);font-size:22px}
+tr.skipped th,tr.skipped td{opacity:.4}
+.rowtools{display:flex;gap:2px;margin-top:4px}.rowtools button{min-height:32px;padding:0 6px;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:6px}
+.notep{font-size:13px;color:var(--mute);font-style:italic;padding:0 10px 8px;white-space:normal}
+/* B: one exercise at a time */
+.strip{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scroll-snap-type:x mandatory}
+.strip button{flex:none;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap;scroll-snap-align:start}
+.strip button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.strip button.dn{border-color:var(--ok);color:var(--ok)}
+.strip button.sk{text-decoration:line-through;opacity:.5}
+.focus{padding:6px 14px}
+.focus h2{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:6px 0 2px}
+.lastline{font-size:14px;color:var(--mute);margin:0 0 12px}
+.setrow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.setrow .i{font:700 18px "Barlow Condensed";color:var(--mute);text-align:center}
+.inp{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);height:52px}
+.inp button{width:38px;min-height:50px;font-size:22px;color:var(--mute);flex:none}
+.inp input{width:100%;border:0;background:none;text-align:center;font:700 24px "Barlow Condensed";color:var(--ink);padding:0}
+.inp input::placeholder{color:var(--ghost)}
+.inp label{font-size:11px;color:var(--mute);position:absolute}
+.chk{height:52px;border-radius:10px;border:2px solid var(--line);font-size:22px;color:var(--mute)}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.setrow.done .inp{border-color:var(--ok)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+textarea{width:100%;font:16px Barlow;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:64px}
+.nav2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* C: guided queue */
+.queue{padding:8px 14px 220px}
+.qex{border-bottom:1px solid var(--line);padding:10px 0}
+.qex h3{margin:0;font:700 21px/1.1 "Barlow Condensed";display:flex;gap:8px;align-items:baseline}
+.qex h3 .tag{font:500 13px Barlow;margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:40px;padding:0 10px;border-radius:8px;border:1px dashed var(--line);color:var(--ghost);font:700 17px "Barlow Condensed"}
+.chip.done{border:1px solid var(--ok);color:var(--ink);background:light-dark(#eef7f1,#16281e)}
+.chip.next{border:2px solid var(--red);color:var(--ink)}
+.qex.skipped{opacity:.4}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:12px 14px 64px;box-shadow:0 -8px 24px rgb(0 0 0/.12)}
+.dock .in{max-width:452px;margin:0 auto}
+.dock .what{font-size:14px;color:var(--mute)}
+.dock .big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}
+.dock .big .inp{height:64px}.dock .big input{font-size:32px}
+.dock .row{display:flex;gap:8px}.dock .row .btn{flex:1;min-height:52px}
+/* sheet + dialogs */
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px 28px}
+.sheet h3{margin:0 0 2px;font:700 24px "Barlow Condensed"}
+.sheet .big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
+.sheet .big .inp{height:68px}.sheet .big input{font-size:34px}
+.lbl{font-size:13px;color:var(--mute);margin-bottom:4px}
+.sheet .row{display:flex;gap:8px}.sheet .row .btn{flex:1;min-height:52px}
+.center{padding:40px 20px;text-align:center}
+.center h2{font:700 40px/1.05 "Barlow Condensed";margin:0 0 6px}
+.center .btn{min-height:56px;padding:0 28px;font-size:18px;margin:6px}
+.plan{text-align:left;margin:24px auto;max-width:340px;border-top:1px solid var(--line)}
+.plan div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+/* throwaway switcher */
+.sw{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:2px;background:#111;color:#fff;border-radius:999px;padding:2px 4px;box-shadow:0 4px 18px rgb(0 0 0/.35);font:600 13px Barlow;white-space:nowrap}
+.sw button{color:#fff;min-height:40px;padding:0 10px}
+.sw span{padding:0 4px}
+.state{position:fixed;inset:auto 8px 60px 8px;max-width:464px;margin:0 auto;max-height:55vh;overflow:auto;z-index:29;background:#111;color:#d6f5e0;font:12px/1.4 ui-monospace,monospace;padding:12px;border-radius:12px;white-space:pre-wrap}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
+</style></head><body>
+<div class="app" id="app"><p class="center">Loading the D1 Crunch session…</p></div>
+<div id="layer"></div>
+<div class="sw" id="sw"></div>
+<script>
+{
+// PROTOTYPE: throwaway. Data from Nathan's D1 Crunch sheet; "last time" = most recent logged week. Nothing is saved.
+const W={name:'D1 Crunch',sub:'Lower (squat)',ex:[
+ {n:'Back Squat',t:[4,4,6,'reps'],last:[[135,3],[135,5],[135,5],[135,5]],ln:''},
+ {n:'Leg Press',t:[3,10,12,'reps'],last:[[95,10],[145,8],[145,8]],ln:''},
+ {n:'Romanian Deadlift (DBs)',t:[3,8,10,'reps'],last:[[45,8],[45,8],[45,8]],ln:''},
+ {n:'Leg Extension',t:[3,12,15,'reps'],last:[[110,15],[120,15],[120,12]],ln:'Gotta hold at the top!'},
+ {n:'Seated Calf Raise',t:[4,12,15,'reps'],last:[[95,20],[95,20],[95,20]],ln:''},
+ {n:'Cable Crunch or Ab Wheel',t:[3,12,12,'reps'],last:[],ln:''}]};
+const V={a:'Spreadsheet grid',b:'One exercise at a time',c:'Guided next set'};
+let S=null,variant='a',bfocus=0,showState=false,dialog=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tgt=t=>`${t[0]} × ${t[1]===t[2]?t[1]:t[1]+'–'+t[2]}`;
+const fw=w=>w===''||w==null?'BW':w;
+function fresh(){return{workout:W.name,status:'idle',startedAt:null,finishedAt:null,ex:W.ex.map(e=>({name:e.n,target:e.t,last:e.last,lastNote:e.ln,note:'',skipped:false,sets:Array.from({length:e.t[0]},()=>({w:'',r:'',done:false}))}))}}
+S=fresh();
+const ghost=(e,i)=>e.last[i]||e.last[e.last.length-1]||null;
+function nextSet(){for(let a=0;a<S.ex.length;a++){const e=S.ex[a];if(e.skipped)continue;const i=e.sets.findIndex(s=>!s.done);if(i>=0)return[a,i]}return null}
+function logSet(a,i,w,r){const s=S.ex[a].sets[i];s.w=w;s.r=r;s.done=r!==''&&r!=null;render()}
+function prefill(a,i){const s=S.ex[a].sets[i];if(s.done)return[s.w,s.r];const prev=i>0&&S.ex[a].sets[i-1].done?S.ex[a].sets[i-1]:null;const g=ghost(S.ex[a],i);return prev?[prev.w,g?g[1]:prev.r]:g?[g[0],g[1]]:['','']}
+const elapsed=()=>S.startedAt?Math.floor((Date.now()-S.startedAt)/60000)+' min':'';
+function head(){return`<header class="top"><div style="flex:1"><h1>${esc(W.name)}</h1><small>${esc(W.sub)} · <span id="el">${elapsed()}</span></small></div><button class="btn ghosty" data-act="cancel">Cancel</button><button class="btn pri" data-act="finish">Finish</button></header>`}
+function idle(){return`<div class="center"><p class="tag">Next in Crunch program</p><h2>${esc(W.name)}</h2><p class="tag">${esc(W.sub)} · ${W.ex.length} exercises</p><div class="plan">${W.ex.map(e=>`<div><span>${esc(e.n)}</span><span class="num">${tgt(e.t)}</span></div>`).join('')}</div><button class="btn pri" data-act="start">Start session</button></div>`}
+function done(){const n=S.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);const c=S.status==='cancelled';return`<div class="center"><h2>${c?'Session cancelled':'Session finished'}</h2><p class="tag">${c?'Nothing was kept.':`${n} sets logged · ${S.ex.filter(e=>e.skipped).length} skipped · ${elapsed()}`}</p>${c?'':`<div class="plan">${S.ex.map(e=>`<div><span>${esc(e.name)}</span><span class="num">${e.skipped?'skipped':e.sets.filter(s=>s.done).map(s=>fw(s.w)+'×'+s.r).join('  ')||'–'}</span></div>`).join('')}</div><button class="btn" data-act="reopen">Edit this session</button>`}<button class="btn pri" data-act="reset">Start over</button></div>`}
+// Variant A: the spreadsheet, rows = planned exercises, columns = sets
+function vA(){const max=Math.max(...S.ex.map(e=>e.sets.length));const nx=nextSet();return head()+`<div class="grid"><table><thead><tr><th class="ex" style="vertical-align:bottom">Exercise</th>${Array.from({length:max},(_,i)=>`<th>Set ${i+1}</th>`).join('')}<th></th></tr></thead><tbody>${S.ex.map((e,a)=>`<tr class="${e.skipped?'skipped':''}"><th class="ex">${esc(e.name)}<span class="tag num">${tgt(e.target)}</span><div class="rowtools"><button data-act="note" data-a="${a}">Note${e.note?' •':''}</button><button data-act="skip" data-a="${a}">${e.skipped?'Unskip':'Skip'}</button></div></th>${Array.from({length:max},(_,i)=>{const s=e.sets[i];if(!s)return'<td></td>';const g=ghost(e,i),isN=nx&&nx[0]===a&&nx[1]===i;return`<td><button class="cell num ${s.done?'done':'g'} ${isN?'next':''}" data-act="cell" data-a="${a}" data-i="${i}">${s.done?`<span class="w">${fw(s.w)}</span><span class="r">× ${esc(s.r)}</span>`:g?`<span class="w">${fw(g[0])}</span><span class="r">× ${g[1]}</span>`:'<span class="r">—</span>'}</button></td>`}).join('')}<td><button class="addc" data-act="add" data-a="${a}" aria-label="Add set">+</button></td></tr>${e.note||e.lastNote?`<tr><td colspan="${max+2}" class="notep">${e.note?esc(e.note):'Last time: '+esc(e.lastNote)}</td></tr>`:''}`).join('')}</tbody></table></div><p class="tag" style="padding:0 14px">Faint numbers are last time. Tap a cell to log; the red box is your next set.</p>`}
+// Variant B: one exercise per screen, inline inputs, check to log
+function vB(){const e=S.ex[bfocus];return head()+`<div class="strip">${S.ex.map((x,a)=>`<button class="${a===bfocus?'on':''} ${x.sets.every(s=>s.done)?'dn':''} ${x.skipped?'sk':''}" data-act="bgo" data-a="${a}">${esc(x.name.split(' (')[0])}</button>`).join('')}</div><div class="focus"><h2>${esc(e.name)}</h2><p class="lastline"><span class="num" style="font-size:18px;color:var(--ink)">${tgt(e.target)}</span> · last: ${e.last.length?e.last.map(s=>fw(s[0])+'×'+s[1]).join(', '):'never done'}${e.lastNote?` · “${esc(e.lastNote)}”`:''}</p>${e.skipped?'<p class="tag">Skipped. Tap Unskip to log it after all.</p>':e.sets.map((s,i)=>{const g=ghost(e,i);return`<div class="setrow ${s.done?'done':''}"><span class="i">${i+1}</span><div class="inp"><button data-act="bump" data-a="${bfocus}" data-i="${i}" data-f="w" data-d="-5">−</button><input inputmode="decimal" id="w${i}" value="${esc(s.w)}" placeholder="${g?fw(g[0]):'lb'}" aria-label="Set ${i+1} weight"><button data-act="bump" data-a="${bfocus}" data-i="${i}" data-f="w" data-d="5">+</button></div><div class="inp"><button data-act="bump" data-a="${bfocus}" data-i="${i}" data-f="r" data-d="-1">−</button><input inputmode="numeric" id="r${i}" value="${esc(s.r)}" placeholder="${g?g[1]:'reps'}" aria-label="Set ${i+1} reps"><button data-act="bump" data-a="${bfocus}" data-i="${i}" data-f="r" data-d="1">+</button></div><button class="chk ${s.done?'on':''}" data-act="bchk" data-i="${i}" aria-label="Log set ${i+1}">✓</button></div>`}).join('')}<div class="foot"><button class="btn" data-act="add" data-a="${bfocus}">+ Add set</button><button class="btn" data-act="skip" data-a="${bfocus}">${e.skipped?'Unskip':'Skip exercise'}</button></div><div class="lbl">Note</div><textarea id="bnote" placeholder="Band colour, grip, swaps…">${esc(e.note)}</textarea><div class="nav2"><button class="btn" data-act="bgo" data-a="${Math.max(0,bfocus-1)}" ${bfocus?'':'disabled'}>← Previous</button><button class="btn pri" data-act="bgo" data-a="${Math.min(S.ex.length-1,bfocus+1)}">Next →</button></div><p class="tag">Empty boxes show last time faintly. Tap ✓ on an empty row to log last time's numbers.</p></div>`}
+// Variant C: the app walks you set by set; overview stays above
+function vC(){const nx=nextSet();let dock='';if(nx){const[a,i]=nx,e=S.ex[a],[w,r]=prefill(a,i);dock=`<div class="dock"><div class="in"><div class="what">Up next · set ${i+1} of ${e.sets.length}</div><div style="font:700 24px/1.1 'Barlow Condensed'">${esc(e.name)} <span class="tag num">${tgt(e.target)}</span></div><div class="big"><div class="inp"><button data-act="cb" data-f="w" data-d="-5">−</button><input id="cw" inputmode="decimal" value="${esc(w)}" placeholder="BW" aria-label="Weight"><button data-act="cb" data-f="w" data-d="5">+</button></div><div class="inp"><button data-act="cb" data-f="r" data-d="-1">−</button><input id="cr" inputmode="numeric" value="${esc(r)}" placeholder="reps" aria-label="Reps"><button data-act="cb" data-f="r" data-d="1">+</button></div></div><div class="row"><button class="btn" data-act="note" data-a="${a}">Note</button><button class="btn" data-act="skip" data-a="${a}">Skip</button><button class="btn pri" data-act="clog" data-a="${a}" data-i="${i}" style="flex:2">Log set</button></div></div></div>`}else dock=`<div class="dock"><div class="in"><div class="what">All sets logged</div><div class="row" style="margin-top:8px"><button class="btn pri" data-act="finish">Finish session</button></div></div></div>`;
+return head()+`<div class="queue">${S.ex.map((e,a)=>`<div class="qex ${e.skipped?'skipped':''}"><h3>${esc(e.name)}<span class="tag num">${tgt(e.target)}</span></h3><div class="chips">${e.sets.map((s,i)=>{const g=ghost(e,i),isN=nx&&nx[0]===a&&nx[1]===i;return`<button class="chip ${s.done?'done':''} ${isN?'next':''}" data-act="cell" data-a="${a}" data-i="${i}">${s.done?fw(s.w)+'×'+esc(s.r):g?fw(g[0])+'×'+g[1]:'—'}</button>`}).join('')}<button class="chip" data-act="add" data-a="${a}" aria-label="Add set">+</button>${e.skipped?`<button class="chip" data-act="skip" data-a="${a}">Unskip</button>`:''}</div>${e.note?`<div class="notep" style="padding:6px 0 0">${esc(e.note)}</div>`:e.lastNote?`<div class="notep" style="padding:6px 0 0">Last time: ${esc(e.lastNote)}</div>`:''}</div>`).join('')}<p class="tag">Dashed = last time. Tap any set to fix it; the dock always offers the next one.</p></div>`+dock}
+function render(){const app=$('app');if(S.status==='idle')app.innerHTML=idle();else if(S.status!=='active')app.innerHTML=done();else app.innerHTML=variant==='a'?vA():variant==='b'?vB():vC();
+ $('sw').innerHTML=`<button data-act="vprev" aria-label="Previous variant">‹</button><span>${variant.toUpperCase()} · ${V[variant]}</span><button data-act="vnext" aria-label="Next variant">›</button><button data-act="state" title="Show session data">{ }</button>`;
+ $('layer').innerHTML=(dialog?dialogHTML():'')+(showState?`<div class="state">${esc(JSON.stringify({...S,ex:S.ex.map(e=>({name:e.name,skipped:e.skipped,note:e.note,sets:e.sets.filter(s=>s.done).map(s=>fw(s.w)+'x'+s.r)}))},null,1))}</div>`:'');
+ $('sw').style.display=dialog?'none':'flex'}
+function dialogHTML(){const d=dialog;if(d.k==='cell'){const e=S.ex[d.a];return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>${esc(e.name)} · set ${d.i+1}</h3><div class="tag">Target ${tgt(e.target)} · last time ${ghost(e,d.i)?fw(ghost(e,d.i)[0])+' × '+ghost(e,d.i)[1]:'none'}</div><div class="big"><div><div class="lbl">Weight (lb, empty = BW)</div><div class="inp"><button data-act="db" data-f="w" data-d="-5">−</button><input id="dw" inputmode="decimal" value="${esc(d.w)}" placeholder="BW"><button data-act="db" data-f="w" data-d="5">+</button></div></div><div><div class="lbl">Reps</div><div class="inp"><button data-act="db" data-f="r" data-d="-1">−</button><input id="dr" inputmode="numeric" value="${esc(d.r)}"><button data-act="db" data-f="r" data-d="1">+</button></div></div></div><div class="row">${S.ex[d.a].sets[d.i].done?'<button class="btn" data-act="dclear">Clear</button>':''}${S.ex[d.a].sets.length>e.target[0]&&!S.ex[d.a].sets[d.i].done?'<button class="btn" data-act="drm">Remove set</button>':''}<button class="btn pri" data-act="dlog" style="flex:2">Log set</button></div></div></div>`}
+ if(d.k==='note'){const e=S.ex[d.a];return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Note · ${esc(e.name)}</h3>${e.lastNote?`<p class="tag">Last time: “${esc(e.lastNote)}”</p>`:''}<textarea id="dn" placeholder="Band colour, grip, swapped for…">${esc(e.note)}</textarea><div class="row" style="margin-top:10px"><button class="btn pri" data-act="dnote">Save note</button></div></div></div>`}
+ if(d.k==='cancel')return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Cancel this session?</h3><p class="tag">Everything logged in it is thrown away. Finish instead to keep it.</p><div class="row"><button class="btn" data-act="close">Keep going</button><button class="btn pri" data-act="docancel">Cancel session</button></div></div></div>`;
+ if(d.k==='finish'){const left=S.ex.filter(e=>!e.skipped).reduce((n,e)=>n+e.sets.filter(s=>!s.done).length,0);return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Finish session?</h3><p class="tag">${left?`${left} planned sets are still empty. They will be left out.`:'Every set is logged.'}</p><div class="row"><button class="btn" data-act="close">Not yet</button><button class="btn pri" data-act="dofinish">Finish</button></div></div></div>`}return''}
+const num=(v,d)=>{const n=parseFloat(v);return String(Math.max(0,(isNaN(n)?0:n)+d))};
+function syncB(){if(variant!=='b'||S.status!=='active')return;const e=S.ex[bfocus];e.sets.forEach((s,i)=>{const w=$('w'+i),r=$('r'+i);if(w){s.w=w.value;s.r=r.value}});const n=$('bnote');if(n)e.note=n.value}
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');if(!t)return;if(ev.target.closest('[data-stop]')&&t.dataset.act==='close'&&t.classList.contains('scrim'))return;
+ const act=t.dataset.act,a=+t.dataset.a,i=+t.dataset.i;syncB();
+ switch(act){
+ case'start':S.status='active';S.startedAt=Date.now();break;
+ case'reset':S=fresh();bfocus=0;break;
+ case'reopen':S.status='active';break;
+ case'cancel':dialog={k:'cancel'};break;
+ case'finish':dialog={k:'finish'};break;
+ case'docancel':S.status='cancelled';dialog=null;break;
+ case'dofinish':S.status='finished';S.finishedAt=Date.now();dialog=null;break;
+ case'close':dialog=null;break;
+ case'cell':{const[w,r]=prefill(a,i);dialog={k:'cell',a,i,w,r};break}
+ case'db':{const f=t.dataset.f==='w'?'dw':'dr';$(f).value=num($(f).value,+t.dataset.d);dialog[t.dataset.f]=$(f).value;return}
+ case'dlog':logSet(dialog.a,dialog.i,$('dw').value,$('dr').value);dialog=null;break;
+ case'dclear':Object.assign(S.ex[dialog.a].sets[dialog.i],{w:'',r:'',done:false});dialog=null;break;
+ case'drm':S.ex[dialog.a].sets.splice(dialog.i,1);dialog=null;break;
+ case'note':dialog={k:'note',a};break;
+ case'dnote':S.ex[dialog.a].note=$('dn').value;dialog=null;break;
+ case'skip':S.ex[a].skipped=!S.ex[a].skipped;break;
+ case'add':S.ex[a].sets.push({w:'',r:'',done:false});break;
+ case'bgo':bfocus=a;break;
+ case'bump':{const s=S.ex[a].sets[i],g=ghost(S.ex[a],i);const cur=s[t.dataset.f]!==''?s[t.dataset.f]:g?g[t.dataset.f==='w'?0:1]:0;s[t.dataset.f]=num(cur,+t.dataset.d);break}
+ case'bchk':{const e=S.ex[bfocus],s=e.sets[i];if(s.done){s.done=false}else{const g=ghost(e,i);if(s.w==='')s.w=g?String(g[0]??''):'';if(s.r==='')s.r=g?String(g[1]):'';s.done=s.r!==''}break}
+ case'cb':{const f=t.dataset.f==='w'?'cw':'cr';$(f).value=num($(f).value,+t.dataset.d);return}
+ case'clog':logSet(a,i,$('cw').value,$('cr').value);return;
+ case'vprev':case'vnext':{const k=Object.keys(V),j=k.indexOf(variant);variant=k[(j+(act==='vnext'?1:k.length-1))%k.length];location.hash=variant;break}
+ case'state':showState=!showState;break}
+ render()});
+document.addEventListener('keydown',ev=>{if(ev.target.matches('input,textarea,[contenteditable]'))return;if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){const k=Object.keys(V),j=k.indexOf(variant);variant=k[(j+(ev.key==='ArrowRight'?1:k.length-1))%k.length];location.hash=variant;render()}});
+const fromHash=()=>{const h=location.hash.slice(1);if(V[h])variant=h};
+window.addEventListener('hashchange',()=>{syncB();fromHash();render()});
+setInterval(()=>{const el=$('el');if(el)el.textContent=elapsed()},20000);
+fromHash();render();
+}
+</script></body></html>
