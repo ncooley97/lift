@@ -18,7 +18,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 .num{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
-header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.topw{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.restb{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;background:var(--ink);color:var(--bg);position:relative;overflow:hidden;text-align:left}
+.restb .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--go)}
+.restb b{font:700 26px "Barlow Condensed";font-variant-numeric:tabular-nums}.restb span{flex:1;font-size:14px;opacity:.8}
+.restb.over{background:var(--go);color:#fff}
+.durs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.durs button{min-height:60px;border-radius:12px;border:1px solid var(--line);font:700 26px "Barlow Condensed";position:relative}
+.durs button.on{border:2px solid var(--go)}.durs small{position:absolute;left:0;right:0;bottom:2px;font:500 11px Barlow;color:var(--mute)}
+.bigt{font:700 72px/1 "Barlow Condensed";text-align:center;font-variant-numeric:tabular-nums;margin:12px 0}
+header.top{padding:10px 14px;display:flex;align-items:center;gap:10px}
 header.top h1{font:700 24px/1.05 "Barlow Condensed",sans-serif;margin:0;flex:1}
 header.top small{display:block;font:500 13px Barlow;color:var(--mute)}
 .btn{padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
@@ -100,7 +109,7 @@ textarea{width:100%;font:16px Barlow;color:var(--ink);background:var(--card);bor
 .sw button{color:#fff;min-height:40px;padding:0 10px}
 .sw span{padding:0 4px}
 .state{position:fixed;inset:auto 8px 60px 8px;max-width:464px;margin:0 auto;max-height:55vh;overflow:auto;z-index:29;background:#111;color:#d6f5e0;font:12px/1.4 ui-monospace,monospace;padding:12px;border-radius:12px;white-space:pre-wrap}
-@media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(40px)}}}
 </style></head><body>
 <div class="app" id="app"><p class="center">Loading the D1 Crunch session…</p></div>
 <div id="layer"></div>
@@ -116,7 +125,11 @@ const W={name:'D1 Crunch',sub:'Lower (squat)',ex:[
  {n:'Seated Calf Raise',t:[4,12,15,'reps'],last:[[95,20],[95,20],[95,20]],ln:''},
  {n:'Cable Crunch or Ab Wheel',t:[3,12,12,'reps'],last:[],ln:''}]};
 const V={a:'Spreadsheet grid',b:'One exercise at a time',c:'Guided next set'};
-let S=null,variant='a',bfocus=0,showState=false,dialog=null;
+let S=null,variant='a',bfocus=0,showState=false,dialog=null,rest=null,restOver=0,lastDur=90;
+const DURS=[30,60,90,120,180,300];
+const mmss=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const left=()=>rest?(rest.end-Date.now())/1000:0;
+function restBar(){if(rest)return`<button class="restb" data-act="restctl"><b id="rt">${mmss(left())}</b><span>Resting · tap to adjust or skip</span><i class="bar" id="rbar" style="width:${100*left()/rest.dur}%"></i></button>`;if(restOver&&Date.now()-restOver<8000)return`<div class="restb over"><b>Rest over</b><span>Time for your next set</span></div>`;return''}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tgt=t=>`${t[0]} × ${t[1]===t[2]?t[1]:t[1]+'–'+t[2]}`;
@@ -127,10 +140,11 @@ const low=(e,s)=>s.done&&s.r!==''&&+s.r<e.target[1];
 const allDone=()=>S.ex.every(e=>e.skipped||e.sets.every(s=>s.done));
 const ghost=(e,i)=>e.last[i]||e.last[e.last.length-1]||null;
 function nextSet(){for(let a=0;a<S.ex.length;a++){const e=S.ex[a];if(e.skipped)continue;const i=e.sets.findIndex(s=>!s.done);if(i>=0)return[a,i]}return null}
-function logSet(a,i,w,r){const s=S.ex[a].sets[i];s.w=w;s.r=r;s.done=r!==''&&r!=null;render()}
+function logSet(a,i,w,r){const s=S.ex[a].sets[i],was=s.done;s.w=w;s.r=r;s.done=r!==''&&r!=null;if(s.done&&!was)askRest();render()}
+function askRest(){if(!allDone())dialog={k:'rest'}}
 function prefill(a,i){const s=S.ex[a].sets[i];if(s.done)return[s.w,s.r];const prev=i>0&&S.ex[a].sets[i-1].done?S.ex[a].sets[i-1]:null;const g=ghost(S.ex[a],i);return prev?[prev.w,g?g[1]:prev.r]:g?[g[0],g[1]]:['','']}
 const elapsed=()=>S.startedAt?Math.floor((Date.now()-S.startedAt)/60000)+' min':'';
-function head(){return`<header class="top"><div style="flex:1"><h1>${esc(W.name)}</h1><small>${esc(W.sub)} · <span id="el">${elapsed()}</span></small></div><button class="btn ghosty" data-act="cancel">Cancel</button><button class="btn ${allDone()?'pri':''}" data-act="finish">Finish</button></header>`}
+function head(){return`<div class="topw"><header class="top"><div style="flex:1"><h1>${esc(W.name)}</h1><small>${esc(W.sub)} · <span id="el">${elapsed()}</span></small></div><button class="btn ghosty" data-act="cancel">Cancel</button><button class="btn ${allDone()?'pri':''}" data-act="finish">Finish</button></header>${restBar()}</div>`}
 function idle(){return`<div class="center"><p class="tag">Next in Crunch program</p><h2>${esc(W.name)}</h2><p class="tag">${esc(W.sub)} · ${W.ex.length} exercises</p><div class="plan">${W.ex.map(e=>`<div><span>${esc(e.n)}</span><span class="num">${tgt(e.t)}</span></div>`).join('')}</div><button class="btn pri" data-act="start">Start session</button></div>`}
 function done(){const n=S.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);const c=S.status==='cancelled';return`<div class="center"><h2>${c?'Session cancelled':'Session finished'}</h2><p class="tag">${c?'Nothing was kept.':`${n} sets logged · ${S.ex.filter(e=>e.skipped).length} skipped · ${elapsed()}`}</p>${c?'':`<div class="plan">${S.ex.map(e=>`<div><span>${esc(e.name)}</span><span class="num">${e.skipped?'skipped':e.sets.filter(s=>s.done).map(s=>fw(s.w)+'×'+s.r).join('  ')||'–'}</span></div>`).join('')}</div><button class="btn" data-act="reopen">Edit this session</button>`}<button class="btn pri" data-act="reset">Start over</button></div>`}
 // Variant A: the spreadsheet, rows = planned exercises, columns = sets
@@ -146,6 +160,8 @@ function render(){const app=$('app');if(S.status==='idle')app.innerHTML=idle();e
  $('sw').style.display=dialog?'none':'flex'}
 function dialogHTML(){const d=dialog;if(d.k==='cell'){const e=S.ex[d.a];return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>${esc(e.name)} · set ${d.i+1}</h3><div class="tag">Target ${tgt(e.target)} · last time ${ghost(e,d.i)?fw(ghost(e,d.i)[0])+' × '+ghost(e,d.i)[1]:'none'}</div><div class="big"><div><div class="lbl">Weight (lb, empty = BW)</div><div class="inp"><button data-act="db" data-f="w" data-d="-5">−</button><input id="dw" inputmode="decimal" value="${esc(d.w)}" placeholder="BW"><button data-act="db" data-f="w" data-d="5">+</button></div></div><div><div class="lbl">Reps</div><div class="inp"><button data-act="db" data-f="r" data-d="-1">−</button><input id="dr" inputmode="numeric" value="${esc(d.r)}"><button data-act="db" data-f="r" data-d="1">+</button></div></div></div><div class="row">${S.ex[d.a].sets[d.i].done?'<button class="btn" data-act="dclear">Clear</button>':''}${S.ex[d.a].sets.length>e.target[0]&&!S.ex[d.a].sets[d.i].done?'<button class="btn" data-act="drm">Remove set</button>':''}<button class="btn pri" data-act="dlog" style="flex:2">Log set</button></div></div></div>`}
  if(d.k==='note'){const e=S.ex[d.a];return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Note · ${esc(e.name)}</h3>${e.lastNote?`<p class="tag">Last time: “${esc(e.lastNote)}”</p>`:''}<textarea id="dn" placeholder="Band colour, grip, swapped for…">${esc(e.note)}</textarea><div class="row" style="margin-top:10px"><button class="btn pri" data-act="dnote">Save note</button></div></div></div>`}
+ if(d.k==='rest')return`<div class="scrim" data-act="rnone"><div class="sheet" data-stop><h3>Set logged. Rest?</h3><p class="tag">Pick a rest time. It counts down at the top of the screen.</p><div class="durs">${DURS.map(t=>`<button class="${t===lastDur?'on':''}" data-act="rgo" data-d="${t}">${mmss(t)}${t===lastDur?'<small>last used</small>':''}</button>`).join('')}</div><div class="row"><button class="btn" data-act="rnone">No timer</button></div></div></div>`;
+ if(d.k==='restctl'){if(!rest){dialog=null;return''}return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Rest timer</h3><div class="bigt" id="rt2">${mmss(left())}</div><div class="row" style="margin-bottom:8px"><button class="btn" data-act="radd" data-d="-15">−15 s</button><button class="btn" data-act="radd" data-d="30">+30 s</button></div><div class="row"><button class="btn" data-act="close">Keep resting</button><button class="btn pri" data-act="rskip">Skip rest</button></div></div></div>`}
  if(d.k==='cancel')return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Cancel this session?</h3><p class="tag">Everything logged in it is thrown away. Finish instead to keep it.</p><div class="row"><button class="btn" data-act="close">Keep going</button><button class="btn pri" data-act="docancel">Cancel session</button></div></div></div>`;
  if(d.k==='finish'){const left=S.ex.filter(e=>!e.skipped).reduce((n,e)=>n+e.sets.filter(s=>!s.done).length,0);return`<div class="scrim" data-act="close"><div class="sheet" data-stop><h3>Finish session?</h3><p class="tag">${left?`${left} planned sets are still empty. They will be left out.`:'Every set is logged.'}</p><div class="row"><button class="btn" data-act="close">Not yet</button><button class="btn pri" data-act="dofinish">Finish</button></div></div></div>`}return''}
 const num=(v,d)=>{const n=parseFloat(v);return String(Math.max(0,(isNaN(n)?0:n)+d))};
@@ -158,12 +174,17 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
  case'reopen':S.status='active';break;
  case'cancel':dialog={k:'cancel'};break;
  case'finish':dialog={k:'finish'};break;
- case'docancel':S.status='cancelled';dialog=null;break;
- case'dofinish':S.status='finished';S.finishedAt=Date.now();dialog=null;break;
+ case'docancel':S.status='cancelled';dialog=null;rest=null;break;
+ case'dofinish':rest=null;S.status='finished';S.finishedAt=Date.now();dialog=null;break;
  case'close':dialog=null;break;
  case'cell':{const[w,r]=prefill(a,i);dialog={k:'cell',a,i,w,r};break}
  case'db':{const f=t.dataset.f==='w'?'dw':'dr';$(f).value=num($(f).value,+t.dataset.d);dialog[t.dataset.f]=$(f).value;return}
- case'dlog':logSet(dialog.a,dialog.i,$('dw').value,$('dr').value);dialog=null;break;
+ case'dlog':{const d=dialog;dialog=null;logSet(d.a,d.i,$('dw').value,$('dr').value);return}
+ case'rgo':lastDur=+t.dataset.d;rest={dur:lastDur,end:Date.now()+lastDur*1000};restOver=0;dialog=null;break;
+ case'rnone':dialog=null;break;
+ case'restctl':dialog={k:'restctl'};break;
+ case'radd':if(rest){rest.end+=(+t.dataset.d)*1000;rest.dur=Math.max(rest.dur,left())}break;
+ case'rskip':rest=null;dialog=null;break;
  case'dclear':Object.assign(S.ex[dialog.a].sets[dialog.i],{w:'',r:'',done:false});dialog=null;break;
  case'drm':S.ex[dialog.a].sets.splice(dialog.i,1);dialog=null;break;
  case'note':dialog={k:'note',a};break;
@@ -172,7 +193,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
  case'add':S.ex[a].sets.push({w:'',r:'',done:false});break;
  case'bgo':bfocus=a;break;
  case'bump':{const s=S.ex[a].sets[i],g=ghost(S.ex[a],i);const cur=s[t.dataset.f]!==''?s[t.dataset.f]:g?g[t.dataset.f==='w'?0:1]:0;s[t.dataset.f]=num(cur,+t.dataset.d);break}
- case'bchk':{const e=S.ex[bfocus],s=e.sets[i];if(s.done){s.done=false}else{const g=ghost(e,i);if(s.w==='')s.w=g?String(g[0]??''):'';if(s.r==='')s.r=g?String(g[1]):'';s.done=s.r!==''}break}
+ case'bchk':{const e=S.ex[bfocus],s=e.sets[i];if(s.done){s.done=false}else{const g=ghost(e,i);if(s.w==='')s.w=g?String(g[0]??''):'';if(s.r==='')s.r=g?String(g[1]):'';s.done=s.r!=='';if(s.done)askRest()}break}
  case'cb':{const f=t.dataset.f==='w'?'cw':'cr';$(f).value=num($(f).value,+t.dataset.d);return}
  case'clog':logSet(a,i,$('cw').value,$('cr').value);return;
  case'vprev':case'vnext':{const k=Object.keys(V),j=k.indexOf(variant);variant=k[(j+(act==='vnext'?1:k.length-1))%k.length];location.hash=variant;break}
@@ -182,6 +203,8 @@ document.addEventListener('keydown',ev=>{if(ev.target.matches('input,textarea,[c
 const fromHash=()=>{const h=location.hash.slice(1);if(V[h])variant=h};
 window.addEventListener('hashchange',()=>{syncB();fromHash();render()});
 setInterval(()=>{const el=$('el');if(el)el.textContent=elapsed()},20000);
+// Timer keeps an end timestamp, so it stays right after the phone sleeps or the tab is hidden.
+setInterval(()=>{if(rest){const l=left();if(l<=0){rest=null;restOver=Date.now();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}if(dialog&&dialog.k==='restctl')dialog=null;syncB();render();return}for(const id of['rt','rt2']){const e=$(id);if(e)e.textContent=mmss(l)}const b=$('rbar');if(b)b.style.width=(100*l/rest.dur)+'%'}else if(restOver&&Date.now()-restOver>=8000&&Date.now()-restOver<9000){syncB();render()}},250);
 fromHash();render();
 }
 </script></body></html>
