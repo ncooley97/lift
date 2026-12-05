@@ -1,13 +1,13 @@
 # Lift
 
-A gym workout tracker for two lifters who share workouts and programs and each log their own results.
+A gym workout tracker. Each lifter uses it independently: everything a lifter builds or logs is theirs alone and never visible to another lifter.
 
 ## Language
 
 ### Planning
 
 **Exercise**:
-A named movement, such as "Back Squat", reused across every workout that includes it. Its history is shared wherever it appears.
+A named movement, such as "Back Squat", in one lifter's own list, reused across every workout of theirs that includes it. Its history spans all of those workouts.
 _Avoid_: Lift, movement
 
 **Target**:
@@ -29,8 +29,8 @@ _Avoid_: Plan, split, block
 ### Logging
 
 **Lifter**:
-A person who logs sessions. Lifters share workouts and programs but keep separate logs.
-_Avoid_: User, account, profile
+A person using the app, identified by a name on the phone and, once sync is on, by their sign-in email. A lifter owns every exercise, workout, program and session they create; lifters never see each other's data.
+_Avoid_: User, account, profile, household
 
 **Session**:
 One lifter's performance of one workout, from start to finish.
