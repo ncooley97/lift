@@ -8,6 +8,7 @@
 /* Same voice and palette as the Session screen prototype: chalk white / iron ink, green for "do this", yellow for "check this", Barlow Condensed numbers.
    Three builder layouts behind a throwaway switcher; programs and the exercise list are shared. */
 :root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121416);--card:light-dark(#fff,#1c1f22);--ink:light-dark(#15181b,#eef0f2);--mute:light-dark(#8a8f96,#7d848c);--line:light-dark(#dcdad3,#2c3136);--ok:light-dark(#1f7a4a,#4fc485);--okbg:light-dark(#eef7f1,#16281e);--ghost:light-dark(#b3b0a7,#566069);--go:light-dark(#1f7a4a,#2a8f5a);--low:light-dark(#fff1b8,#3b3210);--lowb:#d9a400;--lowt:light-dark(#8a6a00,#f0c642)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;text-align:inherit}
