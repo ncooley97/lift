@@ -128,3 +128,10 @@ body { overscroll-behavior: none; }
 .choice { display: flex; gap: 8px; }
 .choice > * { flex: 1; }
 .choice .selected { border-color: var(--green); color: var(--green); }
+.picker { display: flex; flex-direction: column; gap: 10px; }
+.search {
+  font: inherit; font-size: 17px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+}
+.picker-list { margin: 0 -16px; }
+.sheet.tall { height: 88%; }
