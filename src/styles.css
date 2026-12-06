@@ -168,7 +168,7 @@ button { font: inherit; color: inherit; }
 
 /* Workouts and the builder (#15) */
 /* Absorbs any stray text left above this section so the rules below always apply. */
-.workouts-section-start {}
+
 .plan-card {
   display: flex; align-items: stretch; background: var(--surface);
   border: 1px solid var(--border); border-radius: 12px; touch-action: pan-y;
@@ -199,11 +199,10 @@ button { font: inherit; color: inherit; }
 .toggle input { width: 22px; height: 22px; accent-color: var(--green); }
 .secondary:disabled { opacity: 0.4; }
 .menu-actions { display: flex; flex-direction: column; gap: 8px; }
->>>>>>> claude/lj3mze-15
 
 /* Programs (#16): rotation chips, program screen rows, Today program cards */
 /* Guard rule: the merge-conflict marker line above swallows whichever rule follows it. */
-.programs-16 {}
+
 .chip.next { border-color: var(--green); color: var(--green); font-weight: 600; }
 .rotation { list-style: none; margin: 10px 0 0; padding: 0; }
 .program-card { display: block; }
@@ -238,12 +237,11 @@ button { font: inherit; color: inherit; }
 .today-program-text { flex: 1; min-width: 0; }
 .today-program .primary { padding: 10px 22px; }
 .empty a { color: var(--green); }
->>>>>>> claude/lj3mze-16
 
 /* Session grid (#17): src/session */
 /* Guard: the base commit left git conflict markers above, whose junk would
    swallow the next rule. This empty rule takes the hit instead. */
-.session-css-guard {}
+
 :root { --next: #e5484d; --ghost: #59626b; --logged-tint: rgba(62, 207, 110, 0.16); }
 .muted-button { color: var(--muted); }
 .session-header { position: sticky; top: 0; z-index: 5; background: var(--bg); }
@@ -299,7 +297,6 @@ button { font: inherit; color: inherit; }
 .resume-card { border-color: var(--green); }
 .resume-card .card-title { color: var(--green); }
 .today-start { padding-bottom: 8px; }
->>>>>>> claude/lj3mze-17
 
 /* Sync in Settings (#21) */
 .sync-facts { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 15px; }
@@ -307,4 +304,3 @@ button { font: inherit; color: inherit; }
 .sync-facts dt { color: var(--muted); }
 .sync-facts dd { margin: 0; color: var(--text); }
 .sync .warning, .sync .muted { margin: 0; }
->>>>>>> claude/lj3mze-21

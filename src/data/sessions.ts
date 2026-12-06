@@ -91,8 +91,3 @@ export async function lastTimeByExercise(session: Session): Promise<Map<string, 
   return map
 }
 
-/** Every Workout, by name, for Start another workout. */
-export async function listWorkoutsByName() {
-  const workouts = await listRecords('workouts')
-  return workouts.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-}

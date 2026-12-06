@@ -35,6 +35,7 @@ export {
   removePlannedExercise,
   type PlannedChange,
 } from './workouts'
+export {
   listProgramOverviews,
   getProgramOverview,
   createProgram,
@@ -48,11 +49,11 @@ export {
   listWorkoutsByName,
   type ProgramOverview,
 } from './programs'
+export {
   getSession,
   saveSession,
   discardSession,
   lastTimeFor,
   lastTimeByExercise,
-  listWorkoutsByName,
 } from './sessions'
 export { onLocalWrite } from './records'
