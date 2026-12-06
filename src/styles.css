@@ -128,6 +128,7 @@ body { overscroll-behavior: none; }
 .choice { display: flex; gap: 8px; }
 .choice > * { flex: 1; }
 .choice .selected { border-color: var(--green); color: var(--green); }
+<<<<<<< HEAD
 .picker { display: flex; flex-direction: column; gap: 10px; }
 .search {
   font: inherit; font-size: 17px; color: var(--text);
@@ -135,3 +136,35 @@ body { overscroll-behavior: none; }
 }
 .picker-list { margin: 0 -16px; }
 .sheet.tall { height: 88%; }
+=======
+
+/* Shared UI: cards, steppers, confirm sheets (src/components) */
+:root { --yellow: #e5c04a; --red: #e5484d; --green-tint: rgba(62, 207, 110, 0.16); --yellow-tint: rgba(229, 192, 74, 0.18); }
+button { font: inherit; color: inherit; }
+.card {
+  display: block; width: 100%; text-align: left; text-decoration: none; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+}
+.card-title { font-size: 16px; font-weight: 600; margin: 0; }
+.card-sub { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+.cards { list-style: none; margin: 0; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
+.page-actions { padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 8px; }
+
+.sheet-message { margin: 0; color: var(--muted); }
+.sheet-actions { display: flex; gap: 8px; }
+.sheet-actions > * { flex: 1; }
+
+.stepper { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.stepper-row { display: flex; gap: 6px; }
+.stepper-row button {
+  width: 48px; font-size: 22px; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.stepper-row input {
+  flex: 1; min-width: 0; text-align: center; font: inherit; font-size: 20px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+}
+.segmented { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.segmented button { flex: 1; padding: 10px; background: var(--bg); border: 0; color: var(--muted); }
+.segmented button[aria-pressed='true'] { background: var(--green-tint); color: var(--green); font-weight: 600; }
+>>>>>>> 002594c (Shared base for the MVP screens: routes, sheets, steppers, Next up, start a Session)
