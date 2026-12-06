@@ -48,3 +48,10 @@ export {
   listWorkoutsByName,
   type ProgramOverview,
 } from './programs'
+  getSession,
+  saveSession,
+  discardSession,
+  lastTimeFor,
+  lastTimeByExercise,
+  listWorkoutsByName,
+} from './sessions'
