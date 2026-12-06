@@ -18,3 +18,20 @@ export {
 export { useLive } from './live'
 export { formatTarget, formatSet, formatWeight } from './format'
 export { getInProgressSession, startSession } from './sessions'
+export {
+  DEFAULT_TARGET,
+  listWorkouts,
+  getWorkout,
+  createWorkout,
+  duplicateWorkout,
+  deleteWorkout,
+  renameWorkout,
+  applyChange,
+  addPlannedExercise,
+  updatePlannedExercise,
+  swapExercise,
+  moveItem,
+  movePlannedExercise,
+  removePlannedExercise,
+  type PlannedChange,
+} from './workouts'

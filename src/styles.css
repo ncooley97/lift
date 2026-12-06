@@ -165,3 +165,38 @@ button { font: inherit; color: inherit; }
 .segmented { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .segmented button { flex: 1; padding: 10px; background: var(--bg); border: 0; color: var(--muted); }
 .segmented button[aria-pressed='true'] { background: var(--green-tint); color: var(--green); font-weight: 600; }
+
+/* Workouts and the builder (#15) */
+/* Absorbs any stray text left above this section so the rules below always apply. */
+.workouts-section-start {}
+.plan-card {
+  display: flex; align-items: stretch; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; touch-action: pan-y;
+}
+.plan-card.dragging { position: relative; z-index: 3; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); border-color: var(--green); }
+.plan-card.shifting { transition: transform 0.15s ease-out; }
+.drag-handle {
+  width: 36px; flex: none; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.plan-card.dragging .drag-handle { cursor: grabbing; color: var(--green); }
+.plan-body {
+  flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px 10px 0; text-align: left; background: none; border: 0; cursor: pointer;
+}
+.plan-text { display: flex; flex-direction: column; min-width: 0; }
+.plan-name { font-size: 16px; font-weight: 600; }
+.plan-cue { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.plan-target { font-size: 18px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.workout-count { margin: 0; padding: 10px 16px 0; }
+.header-menu { font-size: 26px; line-height: 1; padding: 0 4px; }
+.plan-sheet-target { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan-steppers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.plan-steppers .stepper-row { gap: 4px; }
+.plan-steppers .stepper-row button { width: 34px; flex: none; }
+.plan-steppers .stepper-row input { padding: 10px 2px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--green); }
+.secondary:disabled { opacity: 0.4; }
+.menu-actions { display: flex; flex-direction: column; gap: 8px; }
+>>>>>>> claude/lj3mze-15
