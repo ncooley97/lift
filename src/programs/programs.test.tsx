@@ -95,7 +95,7 @@ describe('Program screen', () => {
     renderAt(`/programs/${program.id}`)
     fireEvent.click(await screen.findByRole('button', { name: '+ Add a workout' }))
     let sheet = await screen.findByRole('dialog', { name: 'Add a workout' })
-    expect((within(sheet).getByText('D1 Crunch').closest('button') as HTMLButtonElement).disabled).toBe(true)
+    expect(((await within(sheet).findByText('D1 Crunch')).closest('button') as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(await within(sheet).findByText('D1 Home'))
     await expect.poll(async () => (await getRecord('programs', program.id))?.workoutIds.at(-1)).toBe(other.id)
 
