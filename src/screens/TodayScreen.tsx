@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
 import { Header } from './Header'
+import { TodayPrograms } from '../programs/TodayPrograms'
+import { TodaySession } from '../session/TodaySession'
 
 export function TodayScreen() {
   return (
@@ -12,9 +14,8 @@ export function TodayScreen() {
           </Link>
         }
       />
-      <section className="placeholder">
-        <p>Your next workout will show here.</p>
-      </section>
+      <TodaySession />
+      <TodayPrograms />
     </>
   )
 }
