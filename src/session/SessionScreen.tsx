@@ -19,6 +19,8 @@ import { SessionRow } from './SessionRow'
 import { SetSheet } from './SetSheet'
 import { SessionSummary } from './SessionSummary'
 import { useNow } from './useNow'
+import { useExerciseControls } from './ExerciseControls'
+import { canRemoveSet, removeSet } from './exerciseOps'
 
 type Open = { kind: 'set'; at: Cell } | { kind: 'cancel' } | { kind: 'finish' }
 
@@ -45,6 +47,7 @@ export function SessionScreen({
   const [open, setOpen] = useState<Open>()
   const finished = session?.status === 'finished'
   const now = useNow(1000, !!session && !finished)
+  const controls = useExerciseControls(session, lastTime)
 
   if (session === undefined) return null
   if (session === null) {
@@ -155,6 +158,8 @@ export function SessionScreen({
                 last={last(x)}
                 next={next?.exercise === x ? next.set : undefined}
                 onCell={(set) => setOpen({ kind: 'set', at: { exercise: x, set } })}
+                end={controls.rowEnd(x)}
+                lastNote={controls.lastNote(x)}
               />
             ))}
           </tbody>
@@ -172,9 +177,18 @@ export function SessionScreen({
           last={last(editing.exercise)}
           onLog={(values) => log(editing, values)}
           onClear={() => clear(editing)}
+          onRemove={
+            canRemoveSet(session, editing)
+              ? async () => {
+                  close()
+                  await saveSession(removeSet(session, editing))
+                }
+              : undefined
+          }
           onClose={close}
         />
       )}
+      {controls.sheets}
       {open?.kind === 'cancel' && (
         <ConfirmSheet
           title="Cancel this session?"
