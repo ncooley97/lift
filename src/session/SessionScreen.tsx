@@ -21,6 +21,9 @@ import { SessionSummary } from './SessionSummary'
 import { useNow } from './useNow'
 import { useExerciseControls } from './ExerciseControls'
 import { canRemoveSet, removeSet } from './exerciseOps'
+import { useRestTimer } from './useRestTimer'
+import { RestBar } from './RestBar'
+import { RestSheets } from './RestSheets'
 
 type Open = { kind: 'set'; at: Cell } | { kind: 'cancel' } | { kind: 'finish' }
 
@@ -48,6 +51,7 @@ export function SessionScreen({
   const finished = session?.status === 'finished'
   const now = useNow(1000, !!session && !finished)
   const controls = useExerciseControls(session, lastTime)
+  const rest = useRestTimer(session) // #19
 
   if (session === undefined) return null
   if (session === null) {
@@ -78,7 +82,10 @@ export function SessionScreen({
     const next = logSet(session, at, values, Date.now())
     close()
     await saveSession(next)
-    if (!wasLogged) onSetLogged?.(next, at)
+    if (!wasLogged) {
+      onSetLogged?.(next, at)
+      rest.setLogged(next)
+    }
   }
   const clear = async (at: Cell) => {
     close()
@@ -86,11 +93,13 @@ export function SessionScreen({
   }
   const finish = async () => {
     close()
+    rest.clear()
     await saveSession(finishSession(session, Date.now()))
     setView('summary')
   }
   const cancel = async () => {
     close()
+    rest.clear()
     navigate('/')
     await discardSession(session.id)
   }
@@ -132,6 +141,7 @@ export function SessionScreen({
             </button>
           )}
         </div>
+        <RestBar state={rest.state} onOpen={() => rest.setSheetOpen(true)} />
       </header>
 
       <div className="grid-scroll">
@@ -189,6 +199,7 @@ export function SessionScreen({
         />
       )}
       {controls.sheets}
+      <RestSheets rest={rest} />
       {open?.kind === 'cancel' && (
         <ConfirmSheet
           title="Cancel this session?"
