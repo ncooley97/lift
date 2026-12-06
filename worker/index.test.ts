@@ -1,13 +1,14 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { handleApi, TEST_LIFTER_EMAIL, type Env } from './index'
 import { verifyAccessJwt, type AccessConfig, type KeySource } from './access'
+import { LIFTER_HEADER, MAX_PUSH, type PullResponse, type WireRecord } from './protocol'
+import { pull } from './sync'
+import { createSqliteD1 } from './testing/sqliteD1'
 
 const config: AccessConfig = { teamDomain: 'team.cloudflareaccess.com', aud: 'test-aud' }
 
 const env = {
-  DB: {
-    prepare: () => ({ first: async () => ({ ok: 1 }) }),
-  },
+  DB: undefined as unknown as D1Database,
   ACCESS_TEAM_DOMAIN: config.teamDomain,
   ACCESS_AUD: config.aud,
   ACCESS_TEST_TOKEN_ID: 'test-token.access',
@@ -25,6 +26,10 @@ async function rsaPair(): Promise<CryptoKeyPair> {
     ['sign', 'verify'],
   ) as Promise<CryptoKeyPair>
 }
+
+beforeEach(async () => {
+  env.DB = await createSqliteD1()
+})
 
 beforeAll(async () => {
   const pair = await rsaPair()
@@ -148,5 +153,134 @@ describe('worker', () => {
     const res = await handleApi(req('/api/nope', await sign()), env, keys)
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual({ error: 'not_found' })
+  })
+})
+
+describe('sync', () => {
+  const nathan = 'nathan@example.com'
+  const wife = 'wife@example.com'
+
+  async function call(email: string, path: string, init: RequestInit = {}, lifter: string | null = email) {
+    const headers = new Headers(init.headers)
+    headers.set('Cf-Access-Jwt-Assertion', await sign({ email }))
+    if (lifter) headers.set(LIFTER_HEADER, lifter)
+    return handleApi(new Request(`https://lift.example${path}`, { ...init, headers }), env, keys)
+  }
+
+  async function pushAs(email: string, records: { table: string; record: unknown }[]) {
+    return call(email, '/api/sync/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ records }),
+    })
+  }
+
+  async function pullAs(email: string, since = 0): Promise<PullResponse> {
+    const res = await call(email, `/api/sync/pull?since=${since}`)
+    expect(res.status).toBe(200)
+    return res.json()
+  }
+
+  const exercise = (id: string, name: string, updatedAt: number, extra: Partial<WireRecord> = {}) => ({
+    table: 'exercises',
+    record: { id, name, updatedAt, deleted: false, ...extra },
+  })
+
+  it('pushes and pulls a lifter’s own records, unknown fields included', async () => {
+    const res = await pushAs(nathan, [
+      exercise('e1', 'Back Squat', 100, { addedInVersion2: { cue: 'low bar' } }),
+      { table: 'profile', record: { id: 'profile', name: 'Nathan', updatedAt: 100, deleted: false } },
+    ])
+    expect(res.status).toBe(200)
+    const page = await pullAs(nathan)
+    expect(page).toEqual({
+      records: [
+        exercise('e1', 'Back Squat', 100, { addedInVersion2: { cue: 'low bar' } }),
+        { table: 'profile', record: { id: 'profile', name: 'Nathan', updatedAt: 100, deleted: false } },
+      ],
+      cursor: 2,
+      more: false,
+    })
+    expect((await pullAs(nathan, 2)).records).toEqual([])
+  })
+
+  it('never lets two emails’ data cross, in push or pull', async () => {
+    // Same table and id for both lifters: still two separate records.
+    await pushAs(nathan, [exercise('same-id', 'Nathan’s squat', 100)])
+    await pushAs(wife, [exercise('same-id', 'Her squat', 50), exercise('w2', 'Hip Thrust', 50)])
+
+    expect((await pullAs(nathan)).records.map((r) => r.record.name)).toEqual(['Nathan’s squat'])
+    expect((await pullAs(wife)).records.map((r) => r.record.name)).toEqual(['Her squat', 'Hip Thrust'])
+    expect((await pull(env.DB, 'nobody@example.com', 0)).records).toEqual([])
+  })
+
+  it('refuses a device whose data belongs to another lifter', async () => {
+    await pushAs(nathan, [exercise('e1', 'Back Squat', 100)])
+    const push = await call(wife, '/api/sync/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ records: [exercise('e1', 'Hijack', 999)] }),
+    }, nathan)
+    expect(push.status).toBe(409)
+    expect(await push.json()).toEqual({ error: 'wrong_lifter', email: wife })
+
+    const pullRes = await call(wife, '/api/sync/pull?since=0', {}, nathan)
+    expect(pullRes.status).toBe(409)
+    expect((await pullAs(nathan)).records.map((r) => r.record.name)).toEqual(['Back Squat'])
+    expect((await call(nathan, '/api/sync/pull', {}, null)).status).toBe(400)
+  })
+
+  it('keeps the newest write per record (last-write-wins) and moves it up the cursor', async () => {
+    await pushAs(nathan, [exercise('e1', 'Squat', 100), exercise('e2', 'Bench', 100)])
+    await pushAs(nathan, [exercise('e1', 'Older edit', 50)])
+    await pushAs(nathan, [exercise('e1', 'Same time edit', 100)])
+    let page = await pullAs(nathan)
+    expect(page.records.map((r) => r.record.name)).toEqual(['Squat', 'Bench'])
+
+    await pushAs(nathan, [exercise('e1', 'Back Squat', 200)])
+    page = await pullAs(nathan, page.cursor)
+    expect(page.records.map((r) => r.record.name)).toEqual(['Back Squat'])
+    expect((await pullAs(nathan)).records.map((r) => r.record.name)).toEqual(['Bench', 'Back Squat'])
+  })
+
+  it('syncs tombstones', async () => {
+    await pushAs(nathan, [exercise('e1', 'Squat', 100)])
+    const { cursor } = await pullAs(nathan)
+    await pushAs(nathan, [exercise('e1', 'Squat', 200, { deleted: true })])
+    expect((await pullAs(nathan, cursor)).records).toEqual([exercise('e1', 'Squat', 200, { deleted: true })])
+  })
+
+  it('pages pulls with a cursor and a more flag', async () => {
+    await pushAs(nathan, [exercise('a', 'A', 1), exercise('b', 'B', 1), exercise('c', 'C', 1)])
+    const first = await pull(env.DB, nathan, 0, 2)
+    expect(first.records.map((r) => r.record.id)).toEqual(['a', 'b'])
+    expect(first.more).toBe(true)
+    const second = await pull(env.DB, nathan, first.cursor, 2)
+    expect(second.records.map((r) => r.record.id)).toEqual(['c'])
+    expect(second).toMatchObject({ cursor: 3, more: false })
+  })
+
+  it.each([
+    ['an unknown table', [{ table: 'lifters', record: { id: 'x', updatedAt: 1, deleted: false } }]],
+    ['a record without an id', [{ table: 'exercises', record: { updatedAt: 1, deleted: false } }]],
+    ['a non-numeric updatedAt', [{ table: 'exercises', record: { id: 'x', updatedAt: '1', deleted: false } }]],
+    ['a missing deleted flag', [{ table: 'exercises', record: { id: 'x', updatedAt: 1 } }]],
+    ['too many records', Array.from({ length: MAX_PUSH + 1 }, (_, i) => exercise(`e${i}`, 'E', 1))],
+  ])('rejects a push with %s and stores nothing', async (_, records) => {
+    const res = await pushAs(nathan, [exercise('ok', 'Fine', 1), ...records])
+    expect(res.status).toBe(400)
+    expect((await pullAs(nathan)).records).toEqual([])
+  })
+
+  it('rejects a push that isn’t JSON, and a bad cursor', async () => {
+    const form = await call(nathan, '/api/sync/push', { method: 'POST', body: 'records=1' })
+    expect(form.status).toBe(415)
+    expect((await call(nathan, '/api/sync/pull?since=-1')).status).toBe(400)
+    expect((await call(nathan, '/api/sync/push')).status).toBe(405)
+  })
+
+  it('needs a valid Access token', async () => {
+    const res = await handleApi(req('/api/sync/pull'), env, keys)
+    expect(res.status).toBe(401)
   })
 })

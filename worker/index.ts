@@ -1,4 +1,6 @@
 import { fetchAccessKeys, verifyAccessJwt, type KeySource } from './access'
+import { LIFTER_HEADER } from './protocol'
+import { BadRequest, parsePush, parseSince, pull, push } from './sync'
 
 export interface Env {
   DB: D1Database
@@ -73,7 +75,44 @@ async function route(request: Request, env: Env, caller: Caller): Promise<Respon
     return json({ ok: true, db: row?.ok === 1 })
   }
 
+  if (url.pathname === '/api/sync/push' || url.pathname === '/api/sync/pull') {
+    return sync(request, url, env, caller)
+  }
+
   return json({ error: 'not_found' }, { status: 404 })
+}
+
+const noStore = { 'Cache-Control': 'no-store' }
+
+async function sync(request: Request, url: URL, env: Env, caller: Caller): Promise<Response> {
+  // The device says whose data it holds. Refuse rather than mix two lifters'.
+  const lifter = request.headers.get(LIFTER_HEADER)?.toLowerCase()
+  if (!lifter) return json({ error: 'bad_request', detail: `${LIFTER_HEADER} header required` }, { status: 400 })
+  if (lifter !== caller.email) return json({ error: 'wrong_lifter', email: caller.email }, { status: 409 })
+
+  try {
+    if (url.pathname === '/api/sync/pull' && request.method === 'GET') {
+      return json(await pull(env.DB, caller.email, parseSince(url)), { headers: noStore })
+    }
+    if (url.pathname === '/api/sync/push' && request.method === 'POST') {
+      // JSON only: a cross-site form can't send it without a CORS preflight.
+      if (!request.headers.get('Content-Type')?.startsWith('application/json')) {
+        return json({ error: 'bad_request', detail: 'Content-Type must be application/json' }, { status: 415 })
+      }
+      let body: unknown
+      try {
+        body = await request.json()
+      } catch {
+        throw new BadRequest('body must be JSON')
+      }
+      await push(env.DB, caller.email, parsePush(body))
+      return json({ ok: true }, { headers: noStore })
+    }
+  } catch (err) {
+    if (err instanceof BadRequest) return json({ error: 'bad_request', detail: err.message }, { status: 400 })
+    throw err
+  }
+  return json({ error: 'method_not_allowed' }, { status: 405 })
 }
 
 export default {

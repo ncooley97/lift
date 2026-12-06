@@ -42,5 +42,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # The first deploy creates the "lift" D1 database (see wrangler.jsonc).
+      # Schema first, so the new Worker never runs against an old schema. The
+      # "lift" database already exists; Wrangler finds it by name.
+      - run: npx wrangler d1 migrations apply lift --remote
       - run: npx wrangler deploy
