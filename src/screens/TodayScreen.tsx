@@ -14,8 +14,9 @@ export function TodayScreen() {
           </Link>
         }
       />
-      <TodaySession />
+      <TodaySession part="resume" />
       <TodayPrograms />
+      <TodaySession part="start" />
     </>
   )
 }
