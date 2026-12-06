@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Header } from '../screens/Header'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { discardSession, getSession, lastTimeByExercise, saveSession, useLive, type Session } from '../data'
@@ -36,6 +36,8 @@ export function SessionScreen({
 }) {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  // Opened from History (#20): Done goes back there instead of to the summary.
+  const fromHistory = !!(useLocation().state as { returnTo?: string } | null)?.returnTo
   const session = useLive(async () => (await getSession(id)) ?? null, [id])
   const lastTime = useLive(async () => {
     const s = await getSession(id)
@@ -116,7 +118,7 @@ export function SessionScreen({
         </div>
         <div className="header-side header-right">
           {finished ? (
-            <button type="button" className="session-action ready" onClick={() => setView('summary')}>
+            <button type="button" className="session-action ready" onClick={() => (fromHistory ? navigate(-1) : setView('summary'))}>
               Done
             </button>
           ) : (

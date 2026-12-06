@@ -57,3 +57,4 @@ export {
   lastTimeByExercise,
 } from './sessions'
 export { onLocalWrite } from './records'
+export { listFinishedSessions, deleteSession } from './sessions'

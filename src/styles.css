@@ -304,3 +304,8 @@ button { font: inherit; color: inherit; }
 .sync-facts dt { color: var(--muted); }
 .sync-facts dd { margin: 0; color: var(--text); }
 .sync .warning, .sync .muted { margin: 0; }
+
+/* #20 History */
+a.row.history-row { text-decoration: none; }
+.history-actions { align-items: center; }
+.history-actions .link-button { padding: 12px 16px; font-size: 16px; }
