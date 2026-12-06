@@ -1,0 +1,4 @@
+// The data module: the only way screens read and write the on-device store.
+export type * from './types'
+export { newId, listRecords, getRecord, saveRecord, deleteRecord, type Draft } from './records'
+export { getMeta, setMeta, requestPersistentStorage } from './meta'

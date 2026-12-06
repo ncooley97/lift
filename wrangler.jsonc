@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lift",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "assets": {
+    // The built PWA. Every path except /api/* is a static asset; unknown
+    // paths fall back to index.html so deep links open the app.
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      // No database_id: Wrangler creates the "lift" database on the first
+      // deploy and keeps it linked to the Worker afterwards.
+      "binding": "DB",
+      "database_name": "lift"
+    }
+  ]
+}
