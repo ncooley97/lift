@@ -2,6 +2,9 @@ import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { TodayScreen } from './screens/TodayScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { NameScreen } from './screens/NameScreen'
+import { SignInBanner } from './auth/SignInBanner'
+import { useLifter } from './auth/lifter'
 
 export const tabs = [
   { path: '/', label: 'Today' },
@@ -12,8 +15,15 @@ export const tabs = [
 ] as const
 
 export function App() {
+  const { loading, profile } = useLifter()
+  // Reading the Profile from IndexedDB is near-instant; show nothing meanwhile
+  // rather than flash the name screen.
+  if (loading) return null
+  if (!profile) return <NameScreen />
+
   return (
     <div className="app">
+      <SignInBanner />
       <main className="screen">
         <Routes>
           <Route path="/" element={<TodayScreen />} />
