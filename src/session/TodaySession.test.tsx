@@ -12,7 +12,7 @@ function open() {
   render(
     <MemoryRouter>
       <Routes>
-        <Route path="/" element={<TodaySession />} />
+        <Route path="/" element={<><TodaySession part="resume" /><TodaySession part="start" /></>} />
         <Route path="/session/:id" element={<SessionStub />} />
       </Routes>
     </MemoryRouter>,

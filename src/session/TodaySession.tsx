@@ -6,10 +6,11 @@ import { formatMinutes } from './ops'
 import { useNow } from './useNow'
 
 /**
- * Today tab, top: the Resume card while a Session is in progress; otherwise
- * Start another workout, a sheet listing every Workout.
+ * Today tab. `resume` (above the programs): the Resume card while a Session is
+ * in progress. `start` (below them): Start another workout, a sheet listing
+ * every Workout, when nothing is in progress.
  */
-export function TodaySession() {
+export function TodaySession({ part }: { part: 'resume' | 'start' }) {
   const navigate = useNavigate()
   const running = useLive(async () => (await getInProgressSession()) ?? null)
   const workouts = useLive(listWorkoutsByName)
@@ -19,6 +20,7 @@ export function TodaySession() {
   if (running === undefined) return null
 
   if (running) {
+    if (part !== 'resume') return null
     return (
       <ul className="cards today-session">
         <li>
@@ -30,6 +32,8 @@ export function TodaySession() {
       </ul>
     )
   }
+
+  if (part !== 'start') return null
 
   const start = async (workoutId: string) => {
     const session = await startSession(workoutId)
