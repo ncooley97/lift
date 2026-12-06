@@ -168,3 +168,63 @@ button { font: inherit; color: inherit; }
 .segmented button { flex: 1; padding: 10px; background: var(--bg); border: 0; color: var(--muted); }
 .segmented button[aria-pressed='true'] { background: var(--green-tint); color: var(--green); font-weight: 600; }
 >>>>>>> 002594c (Shared base for the MVP screens: routes, sheets, steppers, Next up, start a Session)
+
+/* Session grid (#17): src/session */
+/* Guard: the base commit left git conflict markers above, whose junk would
+   swallow the next rule. This empty rule takes the hit instead. */
+.session-css-guard {}
+:root { --next: #e5484d; --ghost: #59626b; --logged-tint: rgba(62, 207, 110, 0.16); }
+.muted-button { color: var(--muted); }
+.session-header { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+.session-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.session-title h1 { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-elapsed { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.session-action {
+  min-height: 40px; padding: 0 14px; font-size: 16px; font-weight: 600;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+}
+.session-action.ready { background: var(--green); border-color: var(--green); color: #0b1a10; }
+
+.grid-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.grid th, .grid td { border-bottom: 1px solid var(--border); padding: 0; }
+.grid thead th { font-size: 13px; font-weight: 600; color: var(--muted); padding: 8px 4px; text-align: center; white-space: nowrap; }
+.grid .grid-ex {
+  position: sticky; left: 0; z-index: 1; background: var(--bg);
+  width: 132px; min-width: 132px; max-width: 132px; padding: 8px 10px; text-align: left; vertical-align: top;
+  border-right: 1px solid var(--border);
+}
+.grid thead .grid-ex { vertical-align: bottom; text-align: left; }
+.grid-ex-name { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.grid-ex-target { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.grid-ex-cue { display: block; font-size: 12px; font-weight: 400; color: var(--muted); font-style: italic; margin-top: 2px; }
+.grid-end { width: 52px; min-width: 52px; }
+.cell {
+  width: 68px; min-width: 68px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: none; border: 0; border-right: 1px solid var(--border); border-radius: 0; padding: 0; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.cell-w { font-size: 19px; font-weight: 600; line-height: 1.1; }
+.cell-r { font-size: 14px; color: var(--muted); line-height: 1.2; }
+.cell.ghost .cell-w, .cell.ghost .cell-r { color: var(--ghost); }
+.cell.logged { background: var(--logged-tint); }
+.cell.logged .cell-r { color: var(--green); }
+.cell.low { background: var(--warn-bg); }
+.cell.low .cell-r { color: var(--warn-text); }
+.cell.next { box-shadow: inset 0 0 0 2px var(--next); }
+.grid-row.skipped th, .grid-row.skipped td { opacity: 0.4; }
+.grid-hint { padding: 10px 16px 24px; margin: 0; }
+.set-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.set-inputs .stepper-row button { width: 40px; }
+
+.summary { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.summary-title { margin: 0; font-size: 22px; }
+.summary .muted { margin: 2px 0 0; }
+.summary-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.summary-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.summary-name { font-size: 15px; }
+.summary-sets { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.summary-actions { display: flex; flex-direction: column; gap: 8px; }
+.resume-card { border-color: var(--green); }
+.resume-card .card-title { color: var(--green); }
+.today-start { padding-bottom: 8px; }
