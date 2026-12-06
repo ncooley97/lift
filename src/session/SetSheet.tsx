@@ -11,6 +11,7 @@ export function SetSheet({
   last,
   onLog,
   onClear,
+  onRemove,
   onClose,
 }: {
   exercise: SessionExercise
@@ -18,6 +19,8 @@ export function SetSheet({
   last?: LoggedSet[]
   onLog: (values: SetValues) => void
   onClear: () => void
+  /** Only for an added, still-empty set (#18). */
+  onRemove?: () => void
   onClose: () => void
 }) {
   const [values, setValues] = useState(() => prefill(exercise, set, last))
@@ -48,6 +51,11 @@ export function SetSheet({
       </div>
       <p className="muted">Weight in lb; leave it empty for bodyweight.</p>
       <div className="sheet-actions">
+        {onRemove && (
+          <button type="button" className="secondary" onClick={onRemove}>
+            Remove set
+          </button>
+        )}
         {logged && (
           <button type="button" className="secondary" onClick={onClear}>
             Clear
