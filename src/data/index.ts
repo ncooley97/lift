@@ -56,3 +56,4 @@ export {
   lastTimeFor,
   lastTimeByExercise,
 } from './sessions'
+export { onLocalWrite } from './records'

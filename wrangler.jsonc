@@ -28,8 +28,11 @@
     {
       // No database_id: Wrangler creates the "lift" database on the first
       // deploy and keeps it linked to the Worker afterwards.
+      // `wrangler d1 migrations apply lift --remote` finds it by name too.
       "binding": "DB",
-      "database_name": "lift"
+      "database_name": "lift",
+      // Schema for sync (ADR 0001). CI applies new files before each deploy.
+      "migrations_dir": "migrations"
     }
   ]
 }
