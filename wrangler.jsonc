@@ -4,6 +4,9 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // Preview URLs are separate hostnames that Access on the workers.dev URL
+  // would not cover, so they stay off (ADR 0002).
+  "preview_urls": false,
   "observability": { "enabled": true },
   "assets": {
     // The built PWA. Every path except /api/* is a static asset; unknown
