@@ -18,3 +18,4 @@ export {
 export { useLive } from './live'
 export { formatTarget, formatSet, formatWeight } from './format'
 export { getInProgressSession, startSession } from './sessions'
+export { onLocalWrite } from './records'

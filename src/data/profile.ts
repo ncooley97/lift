@@ -8,10 +8,16 @@ export async function getProfile(): Promise<Profile | undefined> {
   return profile
 }
 
+/**
+ * One fixed id for the Profile, so a lifter who names themselves on two
+ * devices before they sync ends up with one Profile, not two.
+ */
+const PROFILE_ID = 'profile'
+
 /** Names the lifter, or renames them, keeping a single Profile record. */
 export async function saveProfileName(name: string): Promise<Profile> {
   const existing = await getProfile()
-  return saveRecord('profile', { id: existing?.id, name: name.trim() })
+  return saveRecord('profile', { id: existing?.id ?? PROFILE_ID, name: name.trim() })
 }
 
 const EMAIL_KEY = 'signedInEmail'

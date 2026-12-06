@@ -22,7 +22,9 @@ export const tabs = [
 ] as const
 
 export function App() {
-  const { loading, profile } = useLifter()
+  const { loading, restoring, profile } = useLifter()
+  // A new device pulls the lifter's data first, so a returning lifter skips naming.
+  if (restoring) return <p className="welcome muted">Loading your data…</p>
   // Reading the Profile from IndexedDB is near-instant; show nothing meanwhile
   // rather than flash the name screen.
   if (loading) return null
