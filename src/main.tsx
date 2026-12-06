@@ -4,13 +4,15 @@ import { BrowserRouter } from 'react-router'
 import { App } from './App'
 import { requestPersistentStorage } from './data'
 import { LifterProvider } from './auth/lifter'
+import { newDeviceRestore, startAutoSync } from './sync'
 import './styles.css'
 
 void requestPersistentStorage()
+startAutoSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LifterProvider>
+    <LifterProvider restore={newDeviceRestore}>
       <BrowserRouter>
         <App />
       </BrowserRouter>
