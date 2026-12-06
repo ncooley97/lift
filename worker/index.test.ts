@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { handleApi, type Env } from './index'
+import { handleApi, TEST_LIFTER_EMAIL, type Env } from './index'
 import { verifyAccessJwt, type AccessConfig, type KeySource } from './access'
 
 const config: AccessConfig = { teamDomain: 'team.cloudflareaccess.com', aud: 'test-aud' }
@@ -10,6 +10,7 @@ const env = {
   },
   ACCESS_TEAM_DOMAIN: config.teamDomain,
   ACCESS_AUD: config.aud,
+  ACCESS_TEST_TOKEN_ID: 'test-token.access',
 } as unknown as Env
 
 const ALG = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } as const
@@ -81,9 +82,15 @@ describe('verifyAccessJwt', () => {
     ['wrong issuer', async () => sign({ iss: 'https://evil.cloudflareaccess.com' })],
     ['expired', async () => sign({ exp: now - 3600 })],
     ['not yet valid', async () => sign({ nbf: now + 3600 })],
-    ['no email', async () => sign({ email: undefined })],
+    ['neither email nor service token', async () => sign({ email: undefined })],
   ])('rejects a token that is %s', async (_, make) => {
     expect(await verifyAccessJwt(await make(), config, keys)).toBeNull()
+  })
+
+  it('returns the Client ID of a service token', async () => {
+    expect(await verifyAccessJwt(await sign({ email: undefined, common_name: 'abc.access' }), config, keys)).toEqual({
+      serviceToken: 'abc.access',
+    })
   })
 
   it('rejects a token whose payload was edited after signing', async () => {
@@ -106,6 +113,23 @@ describe('worker', () => {
     const res = await handleApi(req('/api/me', await sign()), env, keys)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ email: 'lifter@example.com' })
+  })
+
+  it('treats the test service token as the test lifter', async () => {
+    const token = await sign({ email: undefined, common_name: 'test-token.access' })
+    const res = await handleApi(req('/api/me', token), env, keys)
+    expect(await res.json()).toEqual({ email: TEST_LIFTER_EMAIL })
+  })
+
+  it('rejects any other service token', async () => {
+    const token = await sign({ email: undefined, common_name: 'other.access' })
+    expect((await handleApi(req('/api/me', token), env, keys)).status).toBe(401)
+  })
+
+  it('rejects service tokens when no test token is configured', async () => {
+    const token = await sign({ email: undefined, common_name: 'test-token.access' })
+    const noTestToken = { ...env, ACCESS_TEST_TOKEN_ID: undefined }
+    expect((await handleApi(req('/api/me', token), noTestToken, keys)).status).toBe(401)
   })
 
   it('redirects /api/auth/login to the app', async () => {

@@ -10,9 +10,11 @@ export interface AccessConfig {
   aud: string
 }
 
-export interface AccessIdentity {
-  email: string
-}
+/**
+ * Who Access let through: a person signed in by email, or a service token
+ * (no email; Access puts the token's Client ID in `common_name`).
+ */
+export type AccessIdentity = { email: string } | { serviceToken: string }
 
 /** JWKs by key id. Injected so tests can sign tokens with a local key. */
 export type KeySource = (config: AccessConfig) => Promise<JsonWebKey[]>
@@ -51,7 +53,8 @@ function decodeJson(part: string): Record<string, unknown> {
 
 /**
  * Returns the identity in a valid Access token, or null for anything else:
- * missing, malformed, wrong signature, wrong AUD or issuer, expired.
+ * missing, malformed, wrong signature, wrong AUD or issuer, expired, or
+ * neither an email nor a service token.
  */
 export async function verifyAccessJwt(
   token: string | null,
@@ -92,7 +95,11 @@ export async function verifyAccessJwt(
   if (payload.iss !== `https://${config.teamDomain}`) return null
   if (typeof payload.exp !== 'number' || payload.exp + CLOCK_SKEW_SECONDS < seconds) return null
   if (typeof payload.nbf === 'number' && payload.nbf - CLOCK_SKEW_SECONDS > seconds) return null
-  if (typeof payload.email !== 'string' || payload.email === '') return null
-
-  return { email: payload.email.toLowerCase() }
+  if (typeof payload.email === 'string' && payload.email !== '') {
+    return { email: payload.email.toLowerCase() }
+  }
+  if (typeof payload.common_name === 'string' && payload.common_name !== '') {
+    return { serviceToken: payload.common_name }
+  }
+  return null
 }

@@ -20,3 +20,8 @@ Limiting Access to `/api/*` needs a self-hosted Access application, which needs 
 - No accounts, passwords or domain of our own.
 - The Access redirect inside an installed iPhone app is the main risk and is proven on a real device before sync is built. Fallback: sign in from Safari, then install.
 - If a custom domain is added later, Access can be narrowed to `/api/*` with a self-hosted application and nothing else in this decision changes.
+
+## Addendum 2026-12-06: test lifter for automated checks
+
+- A Cloudflare Access service token, `claude-tests`, is allowed in by a Service Auth policy so cloud sessions can test the live app (`npm run smoke`). Its JWT has no email, so the Worker maps that one token's Client ID (`ACCESS_TEST_TOKEN_ID`) to a separate lifter, `claude-tests@lift.invalid`. Any other service token is rejected. Tests never see a real lifter's data.
+- Revoking the token in Cloudflare cuts this off. The Client Secret lives only in the cloud environment's variables, never in the repo.

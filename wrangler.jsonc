@@ -12,7 +12,10 @@
     // The Worker checks every /api request's Access token against these
     // (ADR 0002). Neither is secret.
     "ACCESS_TEAM_DOMAIN": "nathancooley.cloudflareaccess.com",
-    "ACCESS_AUD": "1cb96fc909efac84667226621b2d7684ada367a87363633ee86c7ce12eef7e5e"
+    "ACCESS_AUD": "1cb96fc909efac84667226621b2d7684ada367a87363633ee86c7ce12eef7e5e",
+    // Client ID (not the secret) of the "claude-tests" Access service token.
+    // Its calls act as a separate test lifter (see worker/index.ts).
+    "ACCESS_TEST_TOKEN_ID": "7e853a0f746ef91c9e420af4b6fde083.access"
   },
   "assets": {
     // The built PWA. Every path except /api/* is a static asset; unknown
