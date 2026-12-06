@@ -91,3 +91,14 @@ export async function lastTimeByExercise(session: Session): Promise<Map<string, 
   return map
 }
 
+
+/** History (#20): finished, non-deleted Sessions, most recently finished first. */
+export async function listFinishedSessions(): Promise<Session[]> {
+  const finished = await db.sessions.where('status').equals('finished').toArray()
+  return finished.filter((s) => !s.deleted).sort((a, b) => sessionTime(b) - sessionTime(a))
+}
+
+/** Delete a Session from History: tombstoned so the delete syncs. */
+export function deleteSession(id: string): Promise<void> {
+  return deleteRecord('sessions', id)
+}
