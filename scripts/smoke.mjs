@@ -59,11 +59,101 @@ await check('/api/auth/login redirects into the app', async () => {
   expect(new URL(res.headers.get('location'), base).pathname === '/', `to ${res.headers.get('location')}`)
 })
 
+// Sync, as the test lifter only: every request carries the service token, so
+// the Worker scopes it to TEST_LIFTER_EMAIL whatever the body says.
+const syncHeaders = { ...headers, 'Lift-Lifter': TEST_LIFTER_EMAIL }
+async function pullAll(since = 0) {
+  const records = []
+  for (;;) {
+    const res = await get(`/api/sync/pull?since=${since}`, { headers: syncHeaders })
+    expect(res.status === 200, `pull got ${res.status}`)
+    const page = await res.json()
+    records.push(...page.records)
+    since = page.cursor
+    if (!page.more) return { records, cursor: since }
+  }
+}
+async function push(records) {
+  const res = await get('/api/sync/push', {
+    method: 'POST',
+    headers: { ...syncHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  })
+  expect(res.status === 200, `push got ${res.status}: ${await res.text()}`)
+}
+
+await check('sync: push then pull a record, then its tombstone', async () => {
+  const { cursor } = await pullAll()
+  const id = `smoke-${crypto.randomUUID()}`
+  const record = { id, name: 'Smoke sync', updatedAt: Date.now(), deleted: false, fromNextVersion: { kept: true } }
+  await push([{ table: 'exercises', record }])
+  let after = await pullAll(cursor)
+  let mine = after.records.filter((r) => r.record.id === id)
+  expect(mine.length === 1 && JSON.stringify(mine[0].record) === JSON.stringify(record), `pulled ${JSON.stringify(mine)}`)
+
+  // An older write loses (last-write-wins), then the tombstone wins.
+  await push([{ table: 'exercises', record: { ...record, name: 'Stale', updatedAt: record.updatedAt - 1000 } }])
+  expect((await pullAll(after.cursor)).records.every((r) => r.record.id !== id), 'stale write applied')
+  const tombstone = { ...record, updatedAt: record.updatedAt + 1, deleted: true }
+  await push([{ table: 'exercises', record: tombstone }])
+  mine = (await pullAll(after.cursor)).records.filter((r) => r.record.id === id)
+  expect(mine.length === 1 && mine[0].record.deleted === true, `pulled ${JSON.stringify(mine)}`)
+})
+
+await check('sync: refuses another lifter, an unknown table, and a missing lifter header', async () => {
+  let res = await get('/api/sync/pull?since=0', { headers: { ...headers, 'Lift-Lifter': 'someone@lift.invalid' } })
+  expect(res.status === 409, `wrong lifter got ${res.status}`)
+  res = await get('/api/sync/pull?since=0', { headers })
+  expect(res.status === 400, `no lifter header got ${res.status}`)
+  res = await get('/api/sync/push', {
+    method: 'POST',
+    headers: { ...syncHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records: [{ table: 'lifters', record: { id: 'x', updatedAt: 1, deleted: false } }] }),
+  })
+  expect(res.status === 400, `unknown table got ${res.status}`)
+})
+
+await check('sync: a second device pulls the Profile and skips naming', async () => {
+  const { chromium } = createRequire(import.meta.url)('playwright')
+  const browser = await chromium.launch()
+  try {
+    const open = async () => {
+      const context = await browser.newContext({ extraHTTPHeaders: headers, viewport: { width: 390, height: 844 } })
+      const page = await context.newPage()
+      await page.goto(base)
+      return page
+    }
+    // Device one: name the test lifter if no earlier run has, then sync.
+    const one = await open()
+    const name = one.getByPlaceholder('Your name')
+    const today = one.getByRole('heading', { name: 'Today' })
+    await name.or(today).waitFor({ timeout: 15000 })
+    if (await name.isVisible()) {
+      await name.fill('Smoke Test')
+      await one.getByRole('button', { name: 'Continue' }).click()
+    }
+    await today.waitFor()
+    await one.getByRole('link', { name: 'Settings' }).click()
+    await one.getByRole('button', { name: 'Sync now' }).click()
+    await one.locator('.sync-facts').filter({ hasText: 'Pending changes0' }).waitFor({ timeout: 15000 })
+
+    // Device two: a fresh browser goes straight to Today.
+    const two = await open()
+    await two.getByRole('heading', { name: 'Today' }).waitFor({ timeout: 15000 })
+    expect(!(await two.getByPlaceholder('Your name').isVisible()), 'second device asked for a name')
+  } finally {
+    await browser.close()
+  }
+})
+
 await check('first launch, Settings, then the Exercises tab', async () => {
   const { chromium } = createRequire(import.meta.url)('playwright')
   const browser = await chromium.launch()
   try {
     const context = await browser.newContext({ extraHTTPHeaders: headers, viewport: { width: 390, height: 844 } })
+    // Sync stays off here, so this browser starts empty and nothing it
+    // makes reaches the server (it fails as if offline).
+    await context.route('**/api/sync/**', (route) => route.abort())
     const page = await context.newPage()
     await page.goto(base)
     await page.getByText(`Signed in as ${TEST_LIFTER_EMAIL}`).waitFor({ timeout: 15000 })

@@ -300,3 +300,11 @@ button { font: inherit; color: inherit; }
 .resume-card .card-title { color: var(--green); }
 .today-start { padding-bottom: 8px; }
 >>>>>>> claude/lj3mze-17
+
+/* Sync in Settings (#21) */
+.sync-facts { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 15px; }
+.sync-facts div { display: flex; justify-content: space-between; gap: 16px; }
+.sync-facts dt { color: var(--muted); }
+.sync-facts dd { margin: 0; color: var(--text); }
+.sync .warning, .sync .muted { margin: 0; }
+>>>>>>> claude/lj3mze-21

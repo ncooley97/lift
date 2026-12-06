@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Header } from './Header'
 import { SIGN_IN_URL } from '../auth/api'
 import { useLifter } from '../auth/lifter'
+import { SyncSection } from '../sync'
 
 export function SettingsScreen() {
   const { profile, email, signIn, rename } = useLifter()
@@ -43,6 +44,7 @@ export function SettingsScreen() {
             </a>
           )}
         </div>
+        <SyncSection />
         <p className="muted">Version {__APP_VERSION__}</p>
       </form>
     </>

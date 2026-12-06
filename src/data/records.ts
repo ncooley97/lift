@@ -8,6 +8,18 @@ export function newId(): string {
   return crypto.randomUUID()
 }
 
+const writeListeners = new Set<() => void>()
+
+/** Calls `listener` after every local write; returns an unsubscribe. Sync uses it. */
+export function onLocalWrite(listener: () => void): () => void {
+  writeListeners.add(listener)
+  return () => writeListeners.delete(listener)
+}
+
+function notifyWrite() {
+  for (const listener of writeListeners) listener()
+}
+
 function table<N extends SyncedTableName>(name: N) {
   return db.table<SyncedTables[N], string>(name)
 }
@@ -45,6 +57,7 @@ export async function saveRecord<N extends SyncedTableName>(
     await table(name).put(record)
     await db.outbox.put({ table: name, recordId: record.id })
   })
+  notifyWrite()
   return record
 }
 
@@ -56,4 +69,5 @@ export async function deleteRecord(name: SyncedTableName, id: string): Promise<v
     await table(name).put({ ...existing, deleted: true, updatedAt: Date.now() })
     await db.outbox.put({ table: name, recordId: id })
   })
+  notifyWrite()
 }

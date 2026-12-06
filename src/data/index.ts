@@ -55,3 +55,4 @@ export {
   lastTimeByExercise,
   listWorkoutsByName,
 } from './sessions'
+export { onLocalWrite } from './records'
