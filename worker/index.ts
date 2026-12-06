@@ -1,4 +1,4 @@
-import { fetchAccessKeys, verifyAccessJwt, type AccessIdentity, type KeySource } from './access'
+import { fetchAccessKeys, verifyAccessJwt, type KeySource } from './access'
 
 export interface Env {
   DB: D1Database
@@ -6,6 +6,20 @@ export interface Env {
   ACCESS_TEAM_DOMAIN: string
   /** The Access application's AUD tag. */
   ACCESS_AUD: string
+  /**
+   * Client ID of the service token automated tests use. Calls with it act as
+   * TEST_LIFTER_EMAIL, a lifter of its own, so tests never touch a real
+   * lifter's data. Unset: no service token is accepted.
+   */
+  ACCESS_TEST_TOKEN_ID?: string
+}
+
+/** The test lifter. `.invalid` can never be a real person's address. */
+export const TEST_LIFTER_EMAIL = 'claude-tests@lift.invalid'
+
+/** The caller every handler sees: always one lifter, by email. */
+export interface Caller {
+  email: string
 }
 
 export function json(body: unknown, init?: ResponseInit): Response {
@@ -26,11 +40,21 @@ export async function handleApi(
     { teamDomain: env.ACCESS_TEAM_DOMAIN, aud: env.ACCESS_AUD },
     keys,
   )
-  if (!identity) return json({ error: 'unauthorized' }, { status: 401 })
-  return route(request, env, identity)
+  const caller = toCaller(identity, env)
+  if (!caller) return json({ error: 'unauthorized' }, { status: 401 })
+  return route(request, env, caller)
 }
 
-async function route(request: Request, env: Env, identity: AccessIdentity): Promise<Response> {
+function toCaller(identity: Awaited<ReturnType<typeof verifyAccessJwt>>, env: Env): Caller | null {
+  if (!identity) return null
+  if ('email' in identity) return identity
+  if (env.ACCESS_TEST_TOKEN_ID && identity.serviceToken === env.ACCESS_TEST_TOKEN_ID) {
+    return { email: TEST_LIFTER_EMAIL }
+  }
+  return null
+}
+
+async function route(request: Request, env: Env, caller: Caller): Promise<Response> {
   const url = new URL(request.url)
   const get = request.method === 'GET'
 
@@ -41,7 +65,7 @@ async function route(request: Request, env: Env, identity: AccessIdentity): Prom
   }
 
   if (url.pathname === '/api/me' && get) {
-    return json({ email: identity.email }, { headers: { 'Cache-Control': 'no-store' } })
+    return json({ email: caller.email }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   if (url.pathname === '/api/health' && get) {

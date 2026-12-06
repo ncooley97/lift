@@ -10,7 +10,8 @@
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
