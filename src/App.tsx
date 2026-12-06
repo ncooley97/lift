@@ -2,6 +2,7 @@ import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { TodayScreen } from './screens/TodayScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { ExercisesScreen } from './exercises/ExercisesScreen'
 import { NameScreen } from './screens/NameScreen'
 import { SignInBanner } from './auth/SignInBanner'
 import { useLifter } from './auth/lifter'
@@ -29,7 +30,7 @@ export function App() {
           <Route path="/" element={<TodayScreen />} />
           <Route path="/workouts" element={<PlaceholderScreen title="Workouts" />} />
           <Route path="/programs" element={<PlaceholderScreen title="Programs" />} />
-          <Route path="/exercises" element={<PlaceholderScreen title="Exercises" />} />
+          <Route path="/exercises" element={<ExercisesScreen />} />
           <Route path="/history" element={<PlaceholderScreen title="History" />} />
           <Route path="/settings" element={<SettingsScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -59,7 +59,7 @@ await check('/api/auth/login redirects into the app', async () => {
   expect(new URL(res.headers.get('location'), base).pathname === '/', `to ${res.headers.get('location')}`)
 })
 
-await check('first launch: name screen, then Today, then Settings', async () => {
+await check('first launch, Settings, then the Exercises tab', async () => {
   const { chromium } = createRequire(import.meta.url)('playwright')
   const browser = await chromium.launch()
   try {
@@ -74,6 +74,31 @@ await check('first launch: name screen, then Today, then Settings', async () => 
     await page.getByRole('link', { name: 'Settings' }).click()
     await page.getByText(TEST_LIFTER_EMAIL).waitFor()
     if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: process.env.SMOKE_SCREENSHOT })
+
+    // Exercises tab: add, the same-name guard, the near-duplicate warning.
+    // Data lives in this fresh browser's IndexedDB only, so nothing persists.
+    await page.getByRole('link', { name: 'Exercises' }).click()
+    await page.getByRole('heading', { name: 'Exercises' }).waitFor()
+    const add = async (name) => {
+      await page.getByRole('button', { name: '+ New exercise' }).click()
+      await page.getByLabel('Exercise name').fill(name)
+    }
+    await add('Seated DB Shoulder Press')
+    await page.getByRole('button', { name: 'Create “Seated DB Shoulder Press”' }).click()
+    await page.getByRole('list', { name: 'Exercises' }).getByText('Seated DB Shoulder Press', { exact: true }).waitFor()
+    await add('seated dumbbell shoulder presses')
+    await page.getByRole('button', { name: 'Open “Seated DB Shoulder Press”' }).click()
+    await page.getByText('Already in your list').waitFor()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await add('Seated DB shoulder raise')
+    await page.getByRole('button', { name: 'Create “Seated DB shoulder raise”' }).click()
+    await page.getByText('Looks like Seated DB Shoulder Press').waitFor()
+    await page.getByRole('button', { name: 'Create “Seated DB shoulder raise” anyway' }).click()
+    await page.getByRole('list', { name: 'Exercises' }).getByText('Seated DB shoulder raise', { exact: true }).waitFor()
+    expect((await page.getByText(/^Looks like/).count()) === 2, 'near-duplicate pair not flagged')
+    if (process.env.SMOKE_SCREENSHOT) {
+      await page.screenshot({ path: process.env.SMOKE_SCREENSHOT.replace(/(\.png)?$/, '-exercises.png') })
+    }
   } finally {
     await browser.close()
   }
