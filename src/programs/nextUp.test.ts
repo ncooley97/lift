@@ -47,6 +47,17 @@ describe('nextUpWorkoutId', () => {
     expect(nextUpWorkoutId({ ...program, workoutIds: [] }, [], live)).toBeUndefined()
   })
 
+  it('steps past a deleted last-done workout, wrapping when everything after it is gone', () => {
+    expect(nextUpWorkoutId(program, [session('d2', 1)], new Set(['d1', 'd3']))).toBe('d3')
+    expect(nextUpWorkoutId(program, [session('d2', 1)], new Set(['d1']))).toBe('d1')
+  })
+
+  it('follows the rotation order after a reorder', () => {
+    const reordered = { ...program, workoutIds: ['d3', 'd1', 'd2'] }
+    expect(nextUpWorkoutId(reordered, [session('d3', 1)], live)).toBe('d1')
+    expect(nextUpWorkoutId(reordered, [session('d2', 1)], live)).toBe('d3')
+  })
+
   it('finds the last done session', () => {
     expect(lastDoneSession(program, [session('d1', 1), session('d3', 3)])?.workoutId).toBe('d3')
   })
