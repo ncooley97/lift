@@ -18,3 +18,17 @@ export {
 export { useLive } from './live'
 export { formatTarget, formatSet, formatWeight } from './format'
 export { getInProgressSession, startSession } from './sessions'
+export {
+  listProgramOverviews,
+  getProgramOverview,
+  createProgram,
+  renameProgram,
+  duplicateProgram,
+  deleteProgram,
+  addWorkoutToProgram,
+  addNewWorkoutToProgram,
+  removeWorkoutFromProgram,
+  moveWorkoutInProgram,
+  listWorkoutsByName,
+  type ProgramOverview,
+} from './programs'
