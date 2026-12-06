@@ -14,6 +14,7 @@ export function SessionRow({
   next,
   onCell,
   end,
+  lastNote,
 }: {
   exercise: SessionExercise
   /** Set columns in the grid: pads rows with fewer sets. */
@@ -24,6 +25,8 @@ export function SessionRow({
   next?: number
   onCell: (set: number) => void
   end?: ReactNode
+  /** Last time's Note, shown faintly under the name while this Session's note is empty (#18). */
+  lastNote?: string
 }) {
   const name = exercise.exerciseName
   return (
@@ -32,6 +35,11 @@ export function SessionRow({
         <span className="grid-ex-name">{name}</span>
         <span className="grid-ex-target">{formatTarget(exercise.target)}</span>
         {exercise.setupCue && <span className="grid-ex-cue">{exercise.setupCue}</span>}
+        {exercise.note ? (
+          <span className="grid-ex-note">{exercise.note}</span>
+        ) : (
+          lastNote && <span className="grid-ex-note last" aria-label={`Last time's note: ${lastNote}`}>{lastNote}</span>
+        )}
       </th>
       {Array.from({ length: columns }, (_, i) => {
         const set = exercise.sets[i]
