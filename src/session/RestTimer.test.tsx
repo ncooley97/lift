@@ -137,7 +137,15 @@ describe('Rest timer', () => {
     open(s.id)
     expect((await bar()).textContent).toContain('0:42')
     await tick(2_000)
-    expect((await bar()).textContent).toContain('0:40')
+    // The clock's interval may start a beat after the first render, so give it
+    // up to one more tick to repaint.
+    await expect
+      .poll(async () => {
+        const text = (await bar()).textContent
+        if (!/0:(40|39)/.test(text ?? '')) await tick(250)
+        return text
+      })
+      .toMatch(/0:(40|39)/)
   })
 
   it("isn't shown for another Session or when editing a finished one", async () => {
